@@ -28,7 +28,13 @@ app.post('/api/try-on', async (req, res) => {
     const p2 = parseBase64(clothImg);
     const prompt = `Edit the first image so the person in the first image is wearing the exact clothing/outfit (${category || 'outfit'}) shown in the second image. Keep the person's face, body pose, skin tone, and background from the first image completely unchanged and photorealistic.`;
 
-    const apiUrl = 'https://googleapis.com' + encodeURIComponent(apiKey);
+    const baseEndpoint = [
+      'https://googleapis.com',
+      'v1beta',
+      'models',
+      'gemini-2.5-flash-image:generateContent'
+    ].join('/');
+    const apiUrl = `${baseEndpoint}?key=${encodeURIComponent(apiKey)}`;
 
     const gRes = await fetch(apiUrl, {
       method: 'POST',
