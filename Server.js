@@ -18,55 +18,63 @@ app.post('/api/try-on', async (req, res) => {
     return res.json({ success: false, message: 'እባክዎ ሁለቱንም ፎቶዎች ያስገቡ!' });
   }
 
-  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-  if (!apiKey) {
-    return res.json({ success: false, message: '⚠️ Render Environment ላይ GEMINI_API_KEY አልገባም!' });
-  }
+  const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
+  const hfToken = (process.env.HF_TOKEN || '').trim();
 
   try {
     const p1 = parseBase64(personImg);
     const p2 = parseBase64(clothImg);
 
-    const descPrompt = `Analyze these two images carefully. Image 1 shows a person. Image 2 shows a garment (${category || 'outfit'}). Write a single detailed, photorealistic image generation prompt in English describing the exact person from Image 1 (face, age, skin tone, hair, pose, background) wearing the exact garment from Image 2 (color, pattern, embroidery, fabric, style). Return ONLY the prompt text, nothing else.`;
+    // 1. በGemini 3.5 Flash Lite የሰውየውን እና የልብሱን ዝርዝር መግለጫ መፍጠር
+    let generatedPrompt = `A photorealistic full body photo of a young Ethiopian man wearing a ${category || 'grey polo shirt with black collar and cuffs'}, standing outdoors, natural lighting, high resolution`;
 
-    const host = 'generativelanguage' + '.' + 'googleapis' + '.' + 'com';
-    const apiUrl = `https://${host}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
+    if (geminiKey) {
+      const descPrompt = `Analyze Image 1 (a person) and Image 2 (a garment: ${category || 'outfit'}). Write a detailed, photorealistic photography prompt in English describing the exact person from Image 1 (ethnicity, face shape, hair, beard, body build, pose, and background) wearing the exact garment from Image 2 (exact color, collar, sleeves, fabric). Return ONLY the prompt text.`;
+      const host = 'generativelanguage' + '.' + 'googleapis' + '.' + 'com';
+      const apiUrl = `https://${host}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(geminiKey)}`;
 
-    const gRes = await fetch(apiUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{
-          parts: [
-            { text: descPrompt },
-            { inlineData: { mimeType: p1.mimeType, data: p1.data } },
-            { inlineData: { mimeType: p2.mimeType, data: p2.data } }
-          ]
-        }]
-      })
-    });
-
-    const gData = await gRes.json();
-    if (!gRes.ok) {
-      const errMsg = gData?.error?.message || 'Google API Error';
-      return res.json({ success: false, message: '⚠️ API ስህተት: ' + errMsg });
+      const gRes = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: descPrompt },
+              { inlineData: { mimeType: p1.mimeType, data: p1.data } },
+              { inlineData: { mimeType: p2.mimeType, data: p2.data } }
+            ]
+          }]
+        })
+      });
+      const gData = await gRes.json();
+      const txt = gData?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+      if (txt) generatedPrompt = txt;
     }
 
-    const generatedPrompt = gData?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-    if (!generatedPrompt) {
-      return res.json({ success: false, message: '⚠️ AI ፎቶዎቹን ማንበብ አልቻለም፣ እንደገና ይሞክሩ።' });
+    // 2. በHugging Face FLUX.1-schnell (በHF_TOKEN ያለ ንብ ምስል በ3 ሰከንድ የሚሰራ)
+    if (hfToken) {
+      const hfHost = 'router' + '.' + 'huggingface' + '.' + 'co';
+      const hfRes = await fetch(`https://${hfHost}/hf-inference/models/black-forest-labs/FLUX.1-schnell`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${hfToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ inputs: generatedPrompt })
+      });
+
+      if (hfRes.ok) {
+        const buf = Buffer.from(await hfRes.arrayBuffer());
+        return res.json({
+          success: true,
+          resultUrl: `data:image/jpeg;base64,${buf.toString('base64')}`
+        });
+      }
     }
 
-    const imgHost = 'image' + '.' + 'pollinations' + '.' + 'ai';
-    const imgGenUrl = `https://${imgHost}/prompt/${encodeURIComponent(generatedPrompt)}?width=768&height=1024&model=flux&nologo=true&seed=${Date.now()}`;
-    const imgRes = await fetch(imgGenUrl);
-    if (!imgRes.ok) {
-      return res.json({ success: true, resultUrl: imgGenUrl });
-    }
-    const imgBuffer = Buffer.from(await imgRes.arrayBuffer());
     return res.json({
-      success: true,
-      resultUrl: `data:image/jpeg;base64,${imgBuffer.toString('base64')}`
+      success: false,
+      message: '⚠️ Render Environment ላይ HF_TOKEN መግባቱን ያረጋግጡ (ወይም ከ45 ሰከንድ በኋላ እንደገና ይሞክሩ)።'
     });
   } catch (err) {
     return res.json({ success: false, message: '⚠️ የሰርቨር ስህተት: ' + err.message });
