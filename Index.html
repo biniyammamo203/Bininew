@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bini Creative Studio</title>
+  <style>
+    body { font-family: sans-serif; background: #0b0f19; color: white; margin: 0; padding: 12px 12px 80px 12px; text-align: center; }
+    .container { max-width: 460px; margin: auto; background: #131a2a; border: 1px solid #1f2b44; border-radius: 20px; padding: 16px; min-height: 82vh; }
+    h2 { color: #38bdf8; margin: 4px 0 12px 0; font-size: 20px; }
+    .card { background: #1b2438; border: 1px solid #283654; border-radius: 14px; padding: 12px; margin: 10px 0; }
+    input, select { width: 92%; padding: 12px; margin: 6px 0; border-radius: 10px; border: 1px solid #2e3e60; background: #0b0f19; color: white; font-size: 15px; }
+    .btn { width: 95%; padding: 12px; margin: 6px 0; border: none; border-radius: 12px; font-weight: bold; font-size: 14px; cursor: pointer; color: white; }
+    .btn-blue { background: #0284c7; }
+    .btn-purple { background: #7c3aed; }
+    .btn-green { background: #16a34a; }
+    .btn-orange { background: #ea580c; }
+    .hidden { display: none !important; }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; max-width: 460px; margin: auto; background: #131a2a; border-top: 1px solid #1f2b44; display: flex; padding: 8px 0; z-index: 99; }
+    .nav-btn { flex: 1; background: none; border: none; color: #94a3b8; font-size: 11px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .nav-btn span.ico { font-size: 19px; }
+    .nav-active { color: #38bdf8; font-weight: bold; }
+    canvas { max-width: 100%; border-radius: 14px; border: 1px solid #2e3e60; background: #070a12; }
+    .piano-keys { display: flex; gap: 4px; justify-content: center; margin: 10px 0; }
+    .key-white { flex: 1; height: 115px; background: #f8fafc; color: #0f172a; border: none; border-radius: 0 0 8px 8px; font-weight: bold; font-size: 12px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px; cursor: pointer; }
+    .key-white:active { background: #38bdf8; color: white; }
+    .krar-string { width: 94%; padding: 11px; margin: 5px auto; background: linear-gradient(90deg, #b45309, #f59e0b, #b45309); border: none; border-radius: 8px; color: #000; font-weight: bold; cursor: pointer; }
+    .krar-string:active { transform: scale(0.97); background: #fde047; }
+    .beat-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    .pad-btn { padding: 16px 8px; border-radius: 12px; border: none; font-weight: bold; color: white; cursor: pointer; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <strong style="color:#38bdf8; font-size:16px;">✨ Bini Creative Studio</strong>
+      <span style="background:#1e293b; color:#4ade80; padding:3px 8px; border-radius:8px; font-size:11px;">4-in-1 AI & AR</span>
+    </div>
+
+    <!-- 1. 🪞 AI የልብስ መሞከሪያ (Virtual Try-On) -->
+    <div id="tabTryOn">
+      <h2>🪞 AI የልብስ መሞከሪያ</h2>
+      <div class="card">
+        <p style="font-size:13px; color:#cbd5e1; margin:0 0 8px 0;">ፎቶዎን ይምረጡ እና የባህል ልብስ ወይም ሱፍ በላዩ ላይ ይሞክሩ፦</p>
+        <input type="file" id="tryonPhotoInput" accept="image/*" onchange="loadTryOnPhoto(this)">
+        <select id="outfitSelect" onchange="drawTryOnCanvas()">
+          <option value="habesha">🇪🇹 የኢትዮጵያ የባህል ጥበብ ልብስ</option>
+          <option value="suit">🤵 ዘመናዊ ጥቁር ሱፍ (Classic Suit)</option>
+          <option value="royal">👑 ወርቃማ የንጉሥ ካባ (Royal Gold)</option>
+          <option value="sport">👕 ስፖርታዊ ቲሸርት (Sport Jersey)</option>
+        </select>
+        <div style="display:flex; gap:6px; margin:6px 0;">
+          <button class="btn btn-blue" onclick="adjustOutfit(0, -10)">⬆️ ከፍ</button>
+          <button class="btn btn-blue" onclick="adjustOutfit(0, 10)">⬇️ ዝቅ</button>
+          <button class="btn btn-purple" onclick="adjustOutfit(10, 0)">➕ አስፋ</button>
+          <button class="btn btn-purple" onclick="adjustOutfit(-10, 0)">➖ አጥብብ</button>
+        </div>
+        <canvas id="tryonCanvas" width="320" height="360"></canvas>
+        <button class="btn btn-green" onclick="downloadTryOn()">💾 ፎቶውን አውርድ (Save)</button>
+      </div>
+    </div>
+    <!-- 2. 🎨 AI የአማርኛ ታሪክና ካርቱን ሰሪ -->
+    <div id="tabStory" class="hidden">
+      <h2>🎨 AI ታሪክና ካርቱን ሰሪ</h2>
+      <div class="card">
+        <input type="text" id="storyTopicInput" placeholder="የታሪኩን ርዕስ ይጻፉ (ምሳሌ: ብልኋ ጦጣ እና አንበሳው)">
+        <button class="btn btn-purple" onclick="generateAmharicStory()">✨ ታሪክና ካርቱን ፍጠር</button>
+        <div id="storyResultBox" class="hidden" style="margin-top:12px; text-align:left;">
+          <img id="storyCartoonImg" src="" style="width:100%; border-radius:14px; border:1px solid #38bdf8; margin-bottom:10px;">
+          <p id="storyTextOutput" style="font-size:14px; line-height:1.6; color:#e2e8f0; white-space:pre-line; background:#0b0f19; padding:12px; border-radius:12px;"></p>
+          <button class="btn btn-green" onclick="speakStoryAmharic()">🔊 ታሪኩን በድምጽ ተርክ (Listen)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. 🌌 AR የሰማይ ከዋክብት እና ፕላኔቶች መመልከቻ -->
+    <div id="tabSky" class="hidden">
+      <h2>🌌 AR የሰማይ ከዋክብት መመልከቻ</h2>
+      <div class="card">
+        <p id="skyStatusText" style="font-size:12px; color:#facc15; margin:0 0 8px 0;">ስልክዎን ወደ ሰማይ ያንሱ እና ኮምፓስ ይፍቀዱ</p>
+        <button class="btn btn-blue" onclick="enableSkySensors()">🧭 የስልክ ኮምፓስ አብራ (Start AR Sky)</button>
+        <canvas id="skyCanvas" width="320" height="360" style="margin-top:8px;"></canvas>
+        <p style="font-size:11px; color:#94a3b8; margin:6px 0 0 0;">ስልክዎን ወደ ግራ፣ ቀኝ፣ ላይ እና ታች ሲያንቀሳቅሱ ፕላኔቶችና ከዋክብት ይታያሉ</p>
+      </div>
+    </div>
+
+    <!-- 4. 🎹 የኪስ ሙዚቃ ስቱዲዮ (ክራር፣ ፒያኖና ከበሮ) -->
+    <div id="tabMusic" class="hidden">
+      <h2>🎹 የክራር፣ ፒያኖና ከበሮ ስቱዲዮ</h2>
+      <div class="card">
+        <p style="font-size:12px; color:#facc15; margin:0 0 6px 0;">🇪🇹 የኢትዮጵያ ክራር (Tizita / Ambassel ቅኝት)</p>
+        <button class="krar-string" onclick="playTone(261.63, 'triangle')">🎵 ክር 1 (C4 - ዶ)</button>
+        <button class="krar-string" onclick="playTone(293.66, 'triangle')">🎵 ክር 2 (D4 - ሬ)</button>
+        <button class="krar-string" onclick="playTone(329.63, 'triangle')">🎵 ክር 3 (E4 - ሚ)</button>
+        <button class="krar-string" onclick="playTone(392.00, 'triangle')">🎵 ክር 4 (G4 - ሶ)</button>
+        <button class="krar-string" onclick="playTone(440.00, 'triangle')">🎵 ክር 5 (A4 - ላ)</button>
+        <button class="krar-string" onclick="playTone(523.25, 'triangle')">🎵 ክር 6 (C5 - ዶ)</button>
+
+        <p style="font-size:12px; color:#38bdf8; margin:12px 0 4px 0;">🎹 ፒያኖ (Piano Keys)</p>
+        <div class="piano-keys">
+          <button class="key-white" onclick="playTone(261.63, 'sine')">C</button>
+          <button class="key-white" onclick="playTone(293.66, 'sine')">D</button>
+          <button class="key-white" onclick="playTone(329.63, 'sine')">E</button>
+          <button class="key-white" onclick="playTone(349.23, 'sine')">F</button>
+          <button class="key-white" onclick="playTone(392.00, 'sine')">G</button>
+          <button class="key-white" onclick="playTone(440.00, 'sine')">A</button>
+          <button class="key-white" onclick="playTone(493.88, 'sine')">B</button>
+        </div>
+
+        <p style="font-size:12px; color:#4ade80; margin:10px 0 4px 0;">🥁 የከበሮ እና የቢት መምቻ (Beat Pads)</p>
+        <div class="beat-pad">
+          <button class="pad-btn" style="background:#dc2626;" onclick="playDrum('kick')">🥁 Kick</button>
+          <button class="pad-btn" style="background:#2563eb;" onclick="playDrum('snare')">💥 Snare</button>
+          <button class="pad-btn" style="background:#d97706;" onclick="playDrum('hihat')">🔔 Kebero</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <button id="navTryOn" class="nav-btn nav-active" onclick="switchStudioTab('tabTryOn')"><span class="ico">🪞</span><span>Try-On</span></button>
+    <button id="navStory" class="nav-btn" onclick="switchStudioTab('tabStory')"><span class="ico">🎨</span><span>AI Story</span></button>
+    <button id="navSky" class="nav-btn" onclick="switchStudioTab('tabSky')"><span class="ico">🌌</span><span>AR Sky</span></button>
+    <button id="navMusic" class="nav-btn" onclick="switchStudioTab('tabMusic')"><span class="ico">🎹</span><span>Studio</span></button>
+  </div>
+  <script>
+    function switchStudioTab(tabId) {
+      ['tabTryOn', 'tabStory', 'tabSky', 'tabMusic'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      document.getElementById(tabId).classList.remove('hidden');
+      ['navTryOn', 'navStory', 'navSky', 'navMusic'].forEach(id => document.getElementById(id).classList.remove('nav-active'));
+      if (tabId === 'tabTryOn') document.getElementById('navTryOn').classList.add('nav-active');
+      if (tabId === 'tabStory') document.getElementById('navStory').classList.add('nav-active');
+      if (tabId === 'tabSky') { document.getElementById('navSky').classList.add('nav-active'); drawSkyMap(); }
+      if (tabId === 'tabMusic') document.getElementById('navMusic').classList.add('nav-active');
+    }
+
+    // 1. 🪞 AI Virtual Try-On Canvas
+    let userTryOnImg = null, outfitOffsetX = 0, outfitOffsetY = 0, outfitScale = 0;
+    function loadTryOnPhoto(inp) {
+      const file = inp.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        userTryOnImg = new Image();
+        userTryOnImg.onload = () => drawTryOnCanvas();
+        userTryOnImg.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function adjustOutfit(dw, dy) {
+      outfitScale += dw;
+      outfitOffsetY += dy;
+      drawTryOnCanvas();
+    }
+
+    function drawTryOnCanvas() {
+      const c = document.getElementById('tryonCanvas'), ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+      if (userTryOnImg) {
+        ctx.drawImage(userTryOnImg, 0, 0, c.width, c.height);
+      } else {
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, c.width, c.height);
+        ctx.fillStyle = '#94a3b8'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('ፎቶዎን ከላይ ይምረጡ (Select Photo)', c.width / 2, 110);
+      }
+
+      const type = document.getElementById('outfitSelect').value;
+      const w = 210 + outfitScale, h = 175 + (outfitScale * 0.5);
+      const x = (c.width - w) / 2 + outfitOffsetX, y = 185 + outfitOffsetY;
+
+      ctx.save();
+      if (type === 'habesha') {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.roundRect(x, y, w, h, 24); ctx.fill();
+        ctx.fillStyle = '#078930'; ctx.fillRect(x + w * 0.42, y, w * 0.05, h);
+        ctx.fillStyle = '#fcdd09'; ctx.fillRect(x + w * 0.47, y, w * 0.06, h);
+        ctx.fillStyle = '#da121a'; ctx.fillRect(x + w * 0.53, y, w * 0.05, h);
+      } else if (type === 'suit') {
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.roundRect(x, y, w, h, 22); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.moveTo(x + w * 0.38, y); ctx.lineTo(x + w * 0.5, y + 65); ctx.lineTo(x + w * 0.62, y); ctx.fill();
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath(); ctx.moveTo(x + w * 0.48, y + 10); ctx.lineTo(x + w * 0.52, y + 10); ctx.lineTo(x + w * 0.5, y + 75); ctx.fill();
+      } else if (type === 'royal') {
+        ctx.fillStyle = '#7f1d1d';
+        ctx.beginPath(); ctx.roundRect(x, y, w, h, 24); ctx.fill();
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 6; ctx.stroke();
+      } else {
+        ctx.fillStyle = '#0284c7';
+        ctx.beginPath(); ctx.roundRect(x, y, w, h, 24); ctx.fill();
+        ctx.fillStyle = '#facc15'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('ETHIOPIA 10', c.width / 2, y + 70);
+      }
+      ctx.restore();
+    }
+    drawTryOnCanvas();
+
+    function downloadTryOn() {
+      const a = document.createElement('a');
+      a.download = 'bini-tryon.png';
+      a.href = document.getElementById('tryonCanvas').toDataURL('image/png');
+      a.click();
+    }
+
+    // 2. 🎨 AI Story & Cartoon
+    async function generateAmharicStory() {
+      const topic = document.getElementById('storyTopicInput').value.trim();
+      if (!topic) return alert('የታሪኩን ርዕስ ይጻፉ!');
+      const box = document.getElementById('storyResultBox');
+      const out = document.getElementById('storyTextOutput');
+      box.classList.remove('hidden');
+      out.innerText = '⏳ AI ታሪኩን እና ካርቱኑን እየፈጠረ ነው...';
+      try {
+        const res = await fetch('/api/create-story', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ topic })
+        });
+        const data = await res.json();
+        document.getElementById('storyCartoonImg').src = data.imageUrl;
+        out.innerText = data.story;
+      } catch (e) {
+        out.innerText = '⚠️ ስህተት አጋጥሟል፣ እንደገና ይሞክሩ።';
+      }
+    }
+
+    function speakStoryAmharic() {
+      const txt = document.getElementById('storyTextOutput').innerText;
+      if (!('speechSynthesis' in window)) return alert('ድምጽ ማንበቢያ አይደገፍም');
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(txt);
+      u.rate = 0.92;
+      window.speechSynthesis.speak(u);
+    }
+
+    // 3. 🌌 AR Live Sky & Star Map
+    let skyAlpha = 0, skyBeta = 45;
+    const celestialBodies = [
+      { name: '🌕 ጨረቃ (Moon)', az: 45, alt: 40, color: '#fef08a', size: 16 },
+      { name: '🔴 ማርስ (Mars)', az: 120, alt: 55, color: '#f87171', size: 10 },
+      { name: '🪐 ጁፒተር (Jupiter)', az: 210, alt: 35, color: '#fdba74', size: 13 },
+      { name: '✨ ቬነስ (Venus)', az: 300, alt: 60, color: '#38bdf8', size: 11 },
+      { name: '⭐ ኦሪዮን (Orion)', az: 170, alt: 70, color: '#ffffff', size: 8 }
+    ];
+
+    function enableSkySensors() {
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        DeviceOrientationEvent.requestPermission().then(st => {
+          if (st === 'granted') window.addEventListener('deviceorientation', handleSkyMove);
+        });
+      } else {
+        window.addEventListener('deviceorientation', handleSkyMove);
+      }
+      document.getElementById('skyStatusText').innerText = '🧭 AR Sky ንቁ ነው — ስልክዎን ወደ ሰማይ ያንቀሳቅሱ!';
+    }
+
+    function handleSkyMove(e) {
+      if (e.alpha !== null) skyAlpha = e.alpha;
+      if (e.beta !== null) skyBeta = e.beta;
+      drawSkyMap();
+    }
+
+    function drawSkyMap() {
+      const c = document.getElementById('skyCanvas');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#030712';
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      for (let i = 0; i < 45; i++) {
+        const sx = ((i * 73 + skyAlpha * 2) % c.width + c.width) % c.width;
+        const sy = ((i * 41 + skyBeta * 2) % c.height + c.height) % c.height;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(sx, sy, 2, 2);
+      }
+
+      celestialBodies.forEach(b => {
+        const dx = ((b.az - skyAlpha + 540) % 360) - 180;
+        const dy = b.alt - skyBeta;
+        const x = c.width / 2 + dx * 2.2;
+        const y = c.height / 2 - dy * 3;
+        if (x > -20 && x < c.width + 20 && y > -20 && y < c.height + 20) {
+          ctx.beginPath(); ctx.arc(x, y, b.size, 0, Math.PI * 2);
+          ctx.fillStyle = b.color; ctx.fill();
+          ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(b.name, x, y + b.size + 14);
+        }
+      });
+    }
+
+    // 4. 🎹 Pocket Music Studio (Web Audio API)
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(freq, type) {
+      const ctx = getAudioCtx();
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      gain.gain.setValueAtTime(0.45, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.9);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + 0.9);
+    }
+
+    function playDrum(kind) {
+      const ctx = getAudioCtx();
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      if (kind === 'kick') {
+        osc.frequency.setValueAtTime(140, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(40, ctx.currentTime + 0.25);
+        gain.gain.setValueAtTime(0.8, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.25);
+      } else if (kind === 'snare') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(220, ctx.currentTime);
+        gain.gain.setValueAtTime(0.4, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.18);
+      } else {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520, ctx.currentTime);
+        gain.gain.setValueAtTime(0.4, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.14);
+      }
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + 0.26);
+    }
+  </script>
+</body>
+</html>
