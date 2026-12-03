@@ -1,35 +1,69 @@
 const express = require('express');
-const https = require('https');
 const path = require('path');
 const app = express();
 
-app.use(express.json({ limit: '15mb' }));
+app.use(express.json({ limit: '20mb' }));
 app.use(express.static(__dirname));
 
-// 🎨 AI የአማርኛ ታሪክና ካርቱን ሰሪ API
-app.post('/api/create-story', async (req, res) => {
-  const topic = String(req.body.topic || 'ስለ አንበሳና ጥንቸል').trim();
-  const prompt = `በዚህ ርዕስ ላይ አጭር፣ አስተማሪ እና አዝናኝ የአማርኛ ታሪክ (በ3 አንቀጽ) ጻፍ: "${topic}"።`;
-  const imgUrl = `https://pollinations.ai{encodeURIComponent('colorful 3d disney pixar style storybook illustration ' + topic)}?width=512&height=512&nologo=true`;
+function base64ToBlob(dataUrl) {
+  const parts = dataUrl.split(';base64,');
+  const mime = parts[0].split(':')[1] || 'image/jpeg';
+  const buf = Buffer.from(parts[1], 'base64');
+  return new Blob([buf], { type: mime });
+}
 
-  if (process.env.GEMINI_API_KEY) {
-    try {
-      const r = await fetch(`https://googleapis.com{process.env.GEMINI_API_KEY}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-      });
-      const d = await r.json();
-      const story = d?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (story) return res.json({ success: true, story, imageUrl: imgUrl });
-    } catch (e) {}
+app.post('/api/try-on', async (req, res) => {
+  const { personImg, clothImg, category } = req.body;
+  if (!personImg || !clothImg) {
+    return res.json({ success: false, message: 'እባክዎ ሁለቱንም ፎቶዎች ያስገቡ!' });
   }
 
-  const fallbackStory = `በአንድ ውብ ጫካ ውስጥ "${topic}" የሚል አስደናቂ ታሪክ ተጀመረ። በጫካው ውስጥ ያሉት ፍጥረታት ሁሉ በፍቅርና በመተባበር ይኖሩ ነበር።\n\nአንድ ቀን ያልተጠበቀ ፈተና ሲገጥማቸው፣ በጥበብና በትዕግስት በጋራ ተመካክረው ችግሩን ፈቱት።\n\nከዚያን ቀን ጀምሮ ሁሉም ተባብሮ መስራት ከብቸኝነት እንደሚበልጥ ተምረው በደስታ ኖሩ።`;
-  res.json({ success: true, story: fallbackStory, imageUrl: imgUrl });
+  try {
+    const { Client } = await import('@gradio/client');
+    const hfOptions = process.env.HF_TOKEN ? { hf_token: process.env.HF_TOKEN } : {};
+    const personBlob = base64ToBlob(personImg);
+    const clothBlob = base64ToBlob(clothImg);
+
+    // 1. ፈጣኑን Kolors Virtual Try-On መሞከር
+    try {
+      const c1 = await Client.connect('Kwai-Kolors/Kolors-Virtual-Try-On', hfOptions);
+      const r1 = await c1.predict('/tryon', {
+        person_img: personBlob,
+        garment_img: clothBlob,
+        seed: 0,
+        randomize_seed: true
+      });
+      const out1 = r1?.data?.[0];
+      const url1 = typeof out1 === 'string' ? out1 : out1?.url;
+      if (url1) return res.json({ success: true, resultUrl: url1 });
+    } catch (e1) {}
+
+    // 2. ሁለተኛ አማራጭ IDM-VTON መሞከር
+    const c2 = await Client.connect('yisol/IDM-VTON', hfOptions);
+    const r2 = await c2.predict('/tryon', {
+      dict: { background: personBlob, layers: [], composite: null },
+      garm_img: clothBlob,
+      garment_des: category || 'traditional outfit',
+      is_checked: true,
+      is_checked_crop: false,
+      denoise_steps: 20,
+      seed: 42
+    });
+
+    const out2 = r2?.data?.[0];
+    const url2 = typeof out2 === 'string' ? out2 : out2?.url;
+    if (url2) return res.json({ success: true, resultUrl: url2 });
+
+    return res.json({ success: false, message: 'AI ሰርቨሩ አሁን ተጨናንቋል፣ ከ10 ሰከንድ በኋላ እንደገና ይሞክሩ።' });
+  } catch (err) {
+    return res.json({
+      success: false,
+      message: '⚠️ AI ሰርቨሩ ስራ በዝቶበታል (Queue) — እባክዎ ትንሽ ቆይተው እንደገና ይሞክሩ።'
+    });
+  }
 });
 
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`Bini Creative Studio running on port ${PORT}`));
+app.listen(PORT, () => console.log(`AI Virtual Try-On running on port ${PORT}`));
